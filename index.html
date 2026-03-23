@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pro Stock Sentinel | Dynamic Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0E0E17;
+      background-image: radial-gradient(circle at 15% 30%, rgba(60, 70, 40, 0.12) 0%, rgba(0, 0, 0, 0) 60%);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding: 2rem 1.8rem;
+      color: #E9F1E6;
+    }
+
+    .dashboard-container {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .main-header {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    .main-header h1 {
+      font-size: 2.7rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #F9E45B, #FFF7CF, #FFEFB0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .subhead {
+      color: #B6C99B;
+      font-weight: 400;
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      border-top: 1px dashed #3E4A2F;
+      display: inline-block;
+      padding-top: 0.5rem;
+    }
+
+    /* Slicer / filter bar */
+    .slicer-bar {
+      background: #11131F;
+      border-radius: 60px;
+      padding: 0.5rem 1rem;
+      margin: 1.5rem 0 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      border: 1px solid #2E3C21;
+      backdrop-filter: blur(4px);
+    }
+
+    .filter-btn {
+      background: #1E242F;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.55rem 1.4rem;
+      border-radius: 40px;
+      color: #D8E2C0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(105deg, #F5DD6B, #FFEAA0);
+      color: #1C2A0E;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      font-weight: 700;
+    }
+
+    .filter-btn:hover:not(.active) {
+      background: #2A3241;
+      color: #FFEAAC;
+    }
+
+    /* stocks grid */
+    .stocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+      gap: 2rem;
+      margin-bottom: 3rem;
+    }
+
+    .stock-card {
+      background: #14161F;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(240, 230, 140, 0.1) inset;
+      transition: transform 0.2s ease, box-shadow 0.2s;
+      overflow: hidden;
+    }
+
+    .stock-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 28px 38px -16px black;
+    }
+
+    .card-header {
+      background: linear-gradient(105deg, #F5DD6B 0%, #FFF6CF 40%, #FFFAE6 100%);
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .company-name {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(145deg, #1F2A0E, #2C3A1F);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: #1F2A0E;
+    }
+
+    .status-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      background: #1E2A12;
+      backdrop-filter: blur(4px);
+      color: #FBF5CF;
+      border: 1px solid #D7BB42;
+      letter-spacing: 0.3px;
+    }
+
+    .trade-box {
+      background: #0B0C12;
+      margin: 1rem 1.2rem 0.5rem 1.2rem;
+      border-radius: 1.2rem;
+      padding: 0.9rem 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      row-gap: 0.8rem;
+      border-left: 4px solid #D5B541;
+    }
+
+    .trade-item {
+      flex: 1;
+      min-width: 100px;
+    }
+
+    .trade-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #A6BF7A;
+    }
+
+    .trade-value {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #5FBCE8;
+    }
+
+    .stop-loss {
+      color: #EBA45E;
+    }
+
+    .details-section {
+      padding: 1rem 1.4rem 1.6rem;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.9rem 1rem;
+      margin: 0.5rem 0 1rem;
+    }
+
+    .detail-item {
+      border-bottom: 1px dashed #2A3120;
+      padding-bottom: 0.5rem;
+    }
+
+    .detail-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #B1CB7C;
+    }
+
+    .detail-text {
+      font-size: 0.9rem;
+      line-height: 1.35;
+      color: #CFE6C2;
+      font-weight: 450;
+    }
+
+    .accent-text {
+      color: #6DC4F0;
+      font-weight: 500;
+    }
+
+    .final-plan {
+      background: #0F121B;
+      border-radius: 1rem;
+      padding: 0.9rem 1rem;
+      margin-top: 1rem;
+      border-left: 3px solid #FFD966;
+    }
+
+    /* comparison wrapper - stretched */
+    .comparison-wrapper {
+      background: #11131E;
+      border-radius: 2rem;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      border: 1px solid #2E3C21;
+      width: 100%;
+    }
+
+    .section-title-gradient {
+      font-size: 1.7rem;
+      font-weight: 700;
+      background: linear-gradient(120deg, #FFF2B5, #F5E07F);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 1.2rem;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      table-layout: auto;
+    }
+
+    .comparison-table th {
+      text-align: left;
+      padding: 0.9rem 0.8rem;
+      background: #1F242E;
+      color: #FFE6A3;
+      font-weight: 600;
+      border-bottom: 2px solid #E2C153;
+    }
+
+    .comparison-table td {
+      padding: 0.8rem 0.8rem;
+      border-bottom: 1px solid #293021;
+      color: #CBE5B2;
+    }
+
+    .comparison-table tr:hover td {
+      background: #191F24;
+    }
+
+    .risk-high {
+      color: #F4A261;
+      font-weight: 600;
+    }
+
+    .watch-text {
+      color: #FFDD88;
+      font-weight: 600;
+    }
+
+    .footer-note {
+      margin-top: 2rem;
+      font-size: 0.7rem;
+      text-align: center;
+      color: #6D7756;
+      border-top: 1px solid #262E1C;
+      padding-top: 1.5rem;
+    }
+
+    @media (max-width: 550px) {
+      body { padding: 1rem; }
+      .stocks-grid { grid-template-columns: 1fr; }
+      .trade-box { flex-direction: column; }
+      .slicer-bar { border-radius: 30px; }
+      .filter-btn { padding: 0.4rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard-container">
+  <div class="main-header">
+    <h1>⚡ PRO STOCK INTELLIGENCE</h1>
+    <div class="subhead">multi-factor dashboard · technicals · fundamentals · trade blueprint</div>
+  </div>
+
+  <!-- SLICER: stock filter -->
+  <div class="slicer-bar" id="slicerBar">
+    <button class="filter-btn active" data-filter="all">📌 ALL STOCKS</button>
+    <!-- dynamic buttons will be injected via JS -->
+  </div>
+
+  <div class="stocks-grid" id="stocksGrid"></div>
+
+  <!-- COMPARISON MATRIX - stretched full width -->
+  <div class="comparison-wrapper">
+    <div class="section-title-gradient">📊 COMPARISON MATRIX · STAGE & READINESS</div>
+    <div style="overflow-x: auto; width: 100%;">
+      <table class="comparison-table" id="comparisonTable">
+        <thead>
+          <tr><th>Company</th><th>Technical Status</th><th>Fundamental Quality</th><th>Risk / Watch</th><th>Readiness</th><th>Trigger</th><th>Plan Summary</th></tr>
+        </thead>
+        <tbody id="comparisonBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="footer-note">
+    🎯 High Risk only for NKE & SMR · HUM status: Watch · interactive slicer filters individual stock cards
+  </div>
+</div>
+
+<script>
+  // ========== MASTER DATA (reflecting updated risk rules) ==========
+  const stocksData = [
+    {
+      name: "NVDA",
+      status: "READY",
+      riskDisplay: null,   // no risk category
+      trigger: "Close > 195",
+      entry: "Pullback 188–192",
+      stopLoss: "178",
+      targets: "210, 230+",
+      fundamentalQuality: "Elite",
+      techStatusLabel: "Consolidation (S3)",
+      details: {
+        technicalStructure: "Price ~172 below 20DMA ~183 and 50DMA ~184 → Stage 3 consolidation (170–195 range)",
+        priceAction: "Sideways range with volatility; multiple fake breakouts; not a downtrend",
+        keyLevels: "Support 170, Resistance 190–195, Breakdown 168",
+        businessModel: "AI GPUs (data center), gaming, CUDA software ecosystem",
+        demand: "Strongest structural demand (AI, cloud, enterprise)",
+        growth: "Explosive sales & profit; operating leverage",
+        margins: "Industry-leading, very strong",
+        cashFlow: "Massive FCF; CFO > PAT",
+        balanceSheet: "Low debt; strong",
+        moat: "CUDA ecosystem + HW/SW lock-in + developer base",
+        risks: "Valuation premium; cycle normalization risk",
+        insight: "Leader consolidating; decision near breakout vs longer range",
+        finalPlan: "Primary focus: buy above 195 on pullback; SL 178; targets 210–230+"
+      }
+    },
+    {
+      name: "GILT",
+      status: "READY",
+      riskDisplay: null,
+      trigger: "Close > 17",
+      entry: "Pullback 16.6–17",
+      stopLoss: "15.3",
+      targets: "18.5, 20, 22",
+      fundamentalQuality: "Strong",
+      techStatusLabel: "Stage 1→2 transition",
+      details: {
+        technicalStructure: "Price ~16.25 near 20/50 DMA (16.57/16.91) → Stage 1→2 transition",
+        priceAction: "Base forming after correction (20→16); DMAs flattening",
+        businessModel: "Satellite comms: defense + aviation + telecom; HW+SW+services",
+        demand: "Structural: defense spend, multi-orbit, connectivity",
+        growth: "Revenue +47–58% YoY; strong expansion",
+        margins: "Expanding EBITDA/operating income",
+        cashFlow: "Positive; robust CFO",
+        balanceSheet: "Strong; low leverage",
+        moat: "Defense contracts + integration + relationships",
+        risks: "Project/contract timing; geopolitics",
+        insight: "Clean base-breakout candidate vs peers",
+        finalPlan: "Buy >17; retest 16.6–17; SL 15.3; targets 18.5→20→22"
+      }
+    },
+    {
+      name: "CRDO",
+      status: "PREPARE",
+      riskDisplay: null,
+      trigger: "Close > 115–120",
+      entry: "Pullback 112–115",
+      stopLoss: "98",
+      targets: "135, 150+",
+      fundamentalQuality: "Excellent",
+      techStatusLabel: "Stage 4 (correction)",
+      details: {
+        technicalStructure: "Price ~103 below 20DMA ~112 and 50DMA ~123 → Stage 4",
+        priceAction: "Distribution after blow-off top (~210); lower highs/lows",
+        businessModel: "AI connectivity: SerDes, optical DSP, cables, IP",
+        demand: "Very strong: AI/hyperscaler traffic growth",
+        growth: "Explosive; >50% CAGR; YoY >200% recent",
+        margins: "High and expanding (gross ~67%, op ~29%)",
+        cashFlow: "Turning strongly positive; CFO > PAT",
+        balanceSheet: "Near debt-free",
+        moat: "Proprietary IP + hyperscaler relationships",
+        risks: "Customer concentration (~67% from one)",
+        insight: "High-quality growth, but in correction; needs reversal",
+        finalPlan: "Wait for reclaim 115–120; avoid <100"
+      }
+    },
+    {
+      name: "NVO",
+      status: "PREPARE",
+      riskDisplay: null,
+      trigger: "Reclaim 38–40",
+      entry: "Pullback 38–39",
+      stopLoss: "34",
+      targets: "48, 55–60",
+      fundamentalQuality: "Exceptional",
+      techStatusLabel: "Stage 4",
+      details: {
+        technicalStructure: "Price ~36.5 below 20DMA ~38.2 and 50DMA ~48.3 → Stage 4",
+        priceAction: "Gap-down, lower lows; no base; falling knife",
+        businessModel: "Diabetes & obesity drugs (GLP-1)",
+        demand: "Extremely strong structural demand",
+        growth: "Strong; GLP-1 driven",
+        margins: "Very high pharma margins",
+        cashFlow: "Massive FCF; CFO > PAT",
+        balanceSheet: "Strong; low debt",
+        moat: "Patents + brand + regulatory",
+        risks: "Growth normalization after GLP-1 boom",
+        insight: "World-class business; valuation/growth resetting",
+        finalPlan: "Wait for 38–40 reclaim; then pullback entry"
+      }
+    },
+    {
+      name: "HUM",
+      status: "EARLY",
+      riskDisplay: "Watch",   // special "Watch" instead of risk
+      trigger: "Close > 180–185",
+      entry: "Pullback 175–180",
+      stopLoss: "162",
+      targets: "200, 220",
+      fundamentalQuality: "Strong",
+      techStatusLabel: "Stage 4 (broken)",
+      details: {
+        technicalStructure: "Price ~169 < 20DMA ~176 < 50DMA ~204 → Stage 4",
+        priceAction: "Breakdown 280→170; no base; weak bounces",
+        businessModel: "Insurance premiums; Medicare Advantage; services",
+        demand: "Structural (aging population; non-discretionary)",
+        growth: "Sales steady; profit under pressure",
+        margins: "Weakening due to medical cost inflation",
+        cashFlow: "Strong; FCF positive; CFO > PAT",
+        balanceSheet: "Higher D/E typical; supported by cash flows",
+        moat: "Regulatory + network + switching costs",
+        risks: "Margin compression; cost uncertainty; earnings downgrades",
+        insight: "Strong business, temporarily broken",
+        finalPlan: "Avoid until >185; then pullback entry; SL 162"
+      }
+    },
+    {
+      name: "NKE",
+      status: "NOT READY",
+      riskDisplay: "High Risk",
+      trigger: "Close > 58",
+      entry: "Pullback 56–58",
+      stopLoss: "50",
+      targets: "61, 65–68",
+      fundamentalQuality: "Strong (weaker phase)",
+      techStatusLabel: "Stage 4",
+      details: {
+        technicalStructure: "Price ~52 < 20DMA ~57.7 < 50DMA ~61.2 → Stage 4",
+        priceAction: "Lower highs/lows; no base; recent breakdown",
+        businessModel: "Footwear, apparel, DTC, licensing",
+        demand: "Structural LT, cyclical ST pressure",
+        growth: "Slowing",
+        margins: "Weakening (inventory, discounting, competition)",
+        cashFlow: "Strong; CFO > PAT",
+        balanceSheet: "Manageable debt",
+        moat: "Strong brand, distribution",
+        risks: "Competition; margin pressure; execution",
+        insight: "Great brand in transition; not a timing buy",
+        finalPlan: "Avoid until >58 with structure change"
+      }
+    },
+    {
+      name: "SMR",
+      status: "NOT READY",
+      riskDisplay: "High Risk",
+      trigger: "Close > 12.4",
+      entry: "Pullback 12.2–12.5",
+      stopLoss: "10.8",
+      targets: "15.5, 18–20",
+      fundamentalQuality: "Unproven",
+      techStatusLabel: "Stage 4 (speculative)",
+      details: {
+        technicalStructure: "Clear Stage 4; below 50DMA ~15.5 and 200DMA ~29.5",
+        priceAction: "Lower highs/lows; no accumulation; dead-cat bounces",
+        businessModel: "Pre-commercial SMR: engineering/licensing; future module sales",
+        demand: "Structural tailwind (nuclear), but execution uncertain",
+        growth: "Irregular, project-based; no scaling",
+        margins: "Negative (loss-making)",
+        cashFlow: "Negative; cash burn",
+        balanceSheet: "Dependent on equity/government/partners",
+        moat: "NRC approval; patents (not yet monetized)",
+        risks: "Dilution; execution; funding; approvals",
+        insight: "Venture-style bet, not investment-grade yet",
+        finalPlan: "Speculative only; otherwise avoid; consider only after revenue scale + structure"
+      }
+    }
+  ];
+
+  // Comparison matrix rows with updated risk/watch column (based on riskDisplay)
+  function buildComparisonRows() {
+    return stocksData.map(stock => {
+      let riskCell = "";
+      if (stock.riskDisplay === "High Risk") riskCell = '<span class="risk-high">High Risk</span>';
+      else if (stock.riskDisplay === "Watch") riskCell = '<span class="watch-text">Watch</span>';
+      else riskCell = "—";
+      // techStatusLabel and fundamentalQuality from stock object
+      let planShort = "";
+      if (stock.name === "NVDA") planShort = "Pullback 188–192; T 210–230";
+      else if (stock.name === "GILT") planShort = "Pullback 16.6–17; T 18.5–22";
+      else if (stock.name === "CRDO") planShort = "Pullback 112–115; T 135–150";
+      else if (stock.name === "NVO") planShort = "Pullback 38–39; T 48–60";
+      else if (stock.name === "HUM") planShort = "Pullback 175–180; T 200–220";
+      else if (stock.name === "NKE") planShort = "Pullback 56–58; T 61–68";
+      else planShort = "Pullback entry; targets as per plan";
+      return `
+        <tr>
+          <td style="font-weight:600;">${stock.name}</td>
+          <td>${stock.techStatusLabel}</td>
+          <td>${stock.fundamentalQuality}</td>
+          <td>${riskCell}</td>
+          <td>${stock.status}</td>
+          <td style="color:#6DC4F0;">${stock.trigger}</td>
+          <td style="color:#C7E29E;">${planShort}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // render comparison table
+  function renderComparison() {
+    document.getElementById("comparisonBody").innerHTML = buildComparisonRows();
+  }
+
+  // helper to render detail item
+  function renderDetailItem(label, text, isOcean = false) {
+    if (!text || text === "") return "";
+    return `<div class="detail-item"><div class="detail-label">${label}</div><div class="detail-text ${isOcean ? 'accent-text' : ''}">${text}</div></div>`;
+  }
+
+  function buildCard(stock) {
+    const d = stock.details;
+    let extraKeyLevels = "";
+    if (stock.name === "NVDA" && d.keyLevels) {
+      extraKeyLevels = renderDetailItem("🔑 KEY LEVELS", d.keyLevels, true);
+    }
+    // build badge: status + riskDisplay if any
+    let badgeText = stock.status;
+    if (stock.riskDisplay) badgeText += ` · ${stock.riskDisplay}`;
+    
+    return `
+      <div class="stock-card" data-stock-name="${stock.name}">
+        <div class="card-header">
+          <span class="company-name">${stock.name}</span>
+          <span class="status-badge">${badgeText}</span>
+        </div>
+        <div class="trade-box">
+          <div class="trade-item"><div class="trade-label">TRIGGER</div><div class="trade-value">${stock.trigger}</div></div>
+          <div class="trade-item"><div class="trade-label">ENTRY ZONE</div><div class="trade-value">${stock.entry}</div></div>
+          <div class="trade-item"><div class="trade-label">STOP LOSS</div><div class="trade-value stop-loss">${stock.stopLoss}</div></div>
+          <div class="trade-item"><div class="trade-label">TARGETS</div><div class="trade-value">${stock.targets}</div></div>
+        </div>
+        <div class="details-section">
+          <div class="detail-grid">
+            ${renderDetailItem("📐 TECHNICAL STRUCTURE", d.technicalStructure)}
+            ${renderDetailItem("📈 PRICE ACTION", d.priceAction)}
+            ${extraKeyLevels}
+            ${renderDetailItem("🏭 BUSINESS MODEL", d.businessModel)}
+            ${renderDetailItem("⚡ DEMAND", d.demand)}
+            ${renderDetailItem("📊 GROWTH", d.growth)}
+            ${renderDetailItem("💰 MARGINS", d.margins)}
+            ${renderDetailItem("💵 CASH FLOW", d.cashFlow)}
+            ${renderDetailItem("🏦 BALANCE SHEET", d.balanceSheet)}
+            ${renderDetailItem("🛡️ MOAT", d.moat)}
+            ${renderDetailItem("⚠️ RISKS", d.risks)}
+            ${renderDetailItem("🧠 INSIGHT", d.insight, true)}
+          </div>
+          <div class="final-plan">
+            <div class="detail-label">🎯 FINAL PLAN (TRADE EXECUTION)</div>
+            <div class="detail-text" style="color:#E7E9C7;">${d.finalPlan}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  let currentFilter = "all";   // can be "all" or stock name
+
+  function renderCards() {
+    const grid = document.getElementById("stocksGrid");
+    let filteredStocks = stocksData;
+    if (currentFilter !== "all") {
+      filteredStocks = stocksData.filter(s => s.name === currentFilter);
+    }
+    if (filteredStocks.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem; color:#B6C99B;">🔍 No stock selected. Please choose a stock from the slicer.</div>`;
+      return;
+    }
+    let cardsHtml = "";
+    filteredStocks.forEach(stock => {
+      cardsHtml += buildCard(stock);
+    });
+    grid.innerHTML = cardsHtml;
+  }
+
+  // build slicer buttons dynamically
+  function buildSlicer() {
+    const slicerDiv = document.getElementById("slicerBar");
+    const allBtn = `<button class="filter-btn active" data-filter="all">📌 ALL STOCKS</button>`;
+    let stockBtns = "";
+    stocksData.forEach(stock => {
+      stockBtns += `<button class="filter-btn" data-filter="${stock.name}">${stock.name}</button>`;
+    });
+    slicerDiv.innerHTML = allBtn + stockBtns;
+    // attach event listeners
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        const filterValue = btn.getAttribute("data-filter");
+        currentFilter = filterValue;
+        // update active class
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderCards();
+      });
+    });
+  }
+
+  // initialize everything
+  function init() {
+    buildSlicer();
+    renderCards();
+    renderComparison();
+  }
+  
+  init();
+</script>
+</body>
+</html>
